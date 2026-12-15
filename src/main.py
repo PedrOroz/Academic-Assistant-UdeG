@@ -2,8 +2,7 @@
 
 Fin de semana 1, decisión del 10 de diciembre de 2026: Bedrock
 directo (Converse). Si BEDROCK_MODEL_ID no está definido, corre en
-modo stub sin gastar nada y sin llamar a AWS. La voz (Polly /
-Transcribe) queda para después del MVP: ver tools/voice.py.
+modo stub sin gastar nada y sin llamar a AWS.
 No hay credenciales en este archivo.
 """
 import sys

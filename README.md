@@ -58,8 +58,6 @@ Un asistente de escritorio (Windows) que permite preguntar en lenguaje natural y
 - `tools/gmail_mcp_server.py`: servidor MCP unificado (Gmail + Drive + Classroom) con filtro de dominio `@udg.mx` y solo lectura.
 - `tools/gmail_auth.py`: login OAuth de escritorio (navegador externo) y verificación `--check`.
 - `tests/`: pruebas offline del puente MCP (`python -m unittest discover -s tests -v`).
-- Especificaciones de producto/diseño/arquitectura/tareas: `product.md`, `design.md`, `structure.md`, `tech.md`, `tasks.md`.
-
 ## 5. Requisitos
 
 - Windows 10/11 (objetivo de empaquetado). Desarrollo actual probado en Linux.
@@ -167,7 +165,7 @@ La carpeta `docs/mock_oficial/` contiene documentos de ejemplo para demostrar el
 
 ## 13. Roadmap corto
 
-1. Completar servidores MCP separados de Classroom y Drive (esqueletos incluidos).
+1. Completar servidores MCP específicos de Classroom y Drive.
 2. Interfaz de escritorio PySide6 (Dashboard, Chat, Fuentes, Configuración).
 3. Backend FastAPI.
 4. RAG personal + corpus oficial mock con citas.
@@ -175,10 +173,4 @@ La carpeta `docs/mock_oficial/` contiene documentos de ejemplo para demostrar el
 
 ## 14. Documentación del proyecto
 
-- `PLAN_ASISTENTE_UDG.md` — plan reformulado del asistente académico UDG.
-- `product.md` — visión y requisitos de producto.
-- `design.md` — UX/UI y sistema visual.
-- `structure.md` — arquitectura propuesta de la interfaz.
-- `tech.md` — decisiones técnicas.
-- `tasks.md` — tareas e hitos.
 - `docs/mock_oficial/` — documentos de ejemplo (no oficiales).
