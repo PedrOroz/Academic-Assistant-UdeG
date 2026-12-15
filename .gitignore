@@ -1,0 +1,30 @@
+# Entorno local y secretos
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+
+# Credenciales / tokens OAuth (NUNCA subir)
+.secrets/
+credentials.json
+token.json
+
+# IDE / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Build / empaquetado
+build/
+dist/
+*.spec
+
+# Datos locales
+*.sqlite3
+*.db
