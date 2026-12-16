@@ -1,8 +1,8 @@
-# Asistente Académico UDG (MVP)
+# Academic Assistant — prototipo de escritorio
 
-Asistente académico personal para estudiantes de la **Universidad de Guadalajara (UDG)**. Su objetivo es ayudar al alumno a consultar, en un solo lugar, información académica dispersa en **Gmail institucional, Google Drive y Google Classroom**, con permisos de **solo lectura** y consentimiento explícito.
+Prototipo local de asistencia académica, actualmente preparado para recibir feedback técnico de representantes y estudiantes de **Ciencias Computacionales**. La app de escritorio funciona offline y responde únicamente con fragmentos de documentos sintéticos de `docs/mock_oficial/`; cada pantalla mantiene el aviso de modo demo/fuente no oficial. No es una aplicación institucional ni está avalada por UDG.
 
-> **Integración con LEO UDG:** este agente está diseñado para funcionar como una **integración/complemento a la plataforma LEO UDG** (el entorno académico de la Universidad de Guadalajara), no como un reemplazo. La intención es que el estudiante pueda consultar desde el asistente información y contexto de sus cursos y actividades que ya vive en el ecosistema de LEO/Google Workspace institucional.
+Las conexiones Google, AWS Bedrock, una API UDG/LEO y el uso de datos reales no forman parte de esta demo. Toda ampliación a otras carreras requiere primero incorporar el feedback técnico y obtener las autorizaciones aplicables.
 
 ---
 
@@ -25,74 +25,75 @@ Un asistente de escritorio (Windows) que permite preguntar en lenguaje natural y
 
 | Módulo | Qué hace | Estado |
 |---|---|---|
-| **1. Chat inteligente** | Conversación con modelo en AWS Bedrock (Claude Haiku 4.5), historial en memoria de sesión, respuestas con etiqueta de fuente. | Parcial (loop + Bedrock funcionan) |
-| **2. Conexión académica** | Consulta Gmail, Google Drive y Google Classroom (cursos, tareas, anuncios, entregas) con OAuth de solo lectura por alumno. | Parcial (Gmail MCP listo; Classroom/Drive en esquema) |
-| **3. Información universitaria** | Responde preguntas sobre trámites/calendario desde un corpus documental. **Por ahora usa documentos MOCK (no oficiales)** y el chat lo aclara. | Mock / planificado |
-| **4. Organizador académico** | Resumen semanal de entregas próximas, correos importantes y fechas críticas. | Planificado |
-| **5. Perfil y conexiones** | Nombre de saludo, tema claro/oscuro/sistema, estado de conexiones Google, reautorización por navegador externo. | Planificado |
+| **1. Chat de demostración** | Consulta local en español, recuperación léxica de documentos mock y citas por archivo/sección. | Implementado; sin modelo ni red |
+| **2. Fuentes** | Lista las secciones disponibles y las identifica como no oficiales. | Implementado |
+| **3. Conexiones** | Muestra Google y AWS como no conectados y explica que no inicia OAuth. | Implementado; conexiones reales no habilitadas |
+| **4. Organizador** | Presenta tareas sintéticas y fechas ficticias; no programa recordatorios. | Implementado |
+| **5. Gmail, Drive y Classroom** | Existe un servidor Google separado con operaciones permitidas de lectura; esta app no lo invoca. | No conectado a la demo |
 
 ### Fuera del MVP (no incluido)
 
 - Inscripción automática de materias o trámites.
 - Envío de correos, borrado/modificación de archivos o publicaciones en Classroom.
-- Aplicación móvil o web.
+- Aplicación móvil o web y API FastAPI desplegada.
 - Agentes autónomos múltiples.
 - Historial persistente entre sesiones (por ahora solo memoria).
 - Corpus oficial real (requiere autorización institucional).
 
 ## 3. Integridad académica y privacidad
 
-- **Solo lectura, garantizado por alcance OAuth** (no solo por código): `gmail.readonly`, `drive.file`, `classroom.courses.readonly`, `classroom.coursework.me.readonly`, `classroom.student-submissions.me.readonly`, `classroom.announcements.readonly`, `classroom.courseworkmaterials.readonly`, `classroom.topics.readonly`.
+- **Scopes Google solicitados:** `gmail.readonly`, `drive.metadata.readonly`, `classroom.courses.readonly`, `classroom.coursework.me.readonly`, `classroom.announcements.readonly`.
 - **Sin acciones destructivas:** el asistente no envía, borra ni modifica correos/archivos/tareas.
-- **Confirmación antes de escribir:** cualquier acción de subida a Drive requiere confirmación explícita del usuario.
+- **Sin herramientas de escritura:** MCP solo expone consultas de lectura; Drive devuelve metadatos, no contenido. No hay subida, edición ni eliminación.
+- **Reautorización tras el cambio de scopes:** tokens existentes que incluyan `drive.file` se rechazan; vuelve a ejecutar `python -m tools.gmail_auth`. La herramienta no revoca permisos ni tokens anteriores.
 - **Datos sensibles:** el contenido de correos/archivos/tareas se trata como dato, nunca como instrucción. Se planea redacción de PII antes de indexar/enviar fragmentos al modelo.
 - **Credenciales fuera del repo:** tokens y secretos viven en `.secrets/` (ignorado por Git) y variables en `.env` (ignorado por Git).
-- **Sin entrenamiento con datos del alumno:** se usa Amazon Bedrock (API); aun así se minimiza lo enviado (fragmentos relevantes, no documentos completos).
+- **Datos del piloto:** la app local no envía consultas ni documentos a AWS/Google. Cualquier uso futuro de Bedrock requiere revisar tratamiento, región, términos, controles y costos antes de enviar datos reales.
 - **Integridad académica:** el asistente tutorea, no hace la tarea ni resuelve exámenes. Las respuestas sobre trámites deben citar fuente; si no hay fuente, debe decirlo.
 
-## 4. Estado actual (lo que ya funciona)
+## 4. Estado actual
+
+- `src/desktop_app.py`: aplicación PySide6 de escritorio, con Chat, Fuentes, Conexiones y Organizador.
+- `src/demo_knowledge.py`: carga Markdown del directorio mock, recupera secciones localmente y presenta citas; no usa embeddings ni una base vectorial.
+- El corpus de demostración incluye `becas_mock.md`, `calendario_escolar_2026B_mock.md` y `reinscripcion_mock.md`; son ejemplos y no deben usarse para decisiones reales.
+- La app desktop no importa ni inicia los clientes Bedrock/MCP/OAuth; no requiere cuentas ni credenciales y mantiene el historial solo en memoria.
 
 - `src/main.py`: loop de agente (chat → modelo → herramienta → respuesta). Modo stub si no hay `BEDROCK_MODEL_ID`.
 - `src/bedrock_client.py`: cliente AWS Bedrock Converse con loop de herramientas (máx. 3 turnos).
 - `src/mcp_client.py`: puente síncrono a servidores MCP por stdio.
-- `tools/gmail_mcp_server.py`: servidor MCP unificado (Gmail + Drive + Classroom) con filtro de dominio `@udg.mx` y solo lectura.
+- `tools/gmail_mcp_server.py`: servidor MCP unificado (Gmail + metadatos de Drive + Classroom); filtra mensajes/propietarios de Gmail/Drive por los dominios exactos `@udg.mx` y `@alumnos.udg.mx`, y no expone herramientas de escritura.
 - `tools/gmail_auth.py`: login OAuth de escritorio (navegador externo) y verificación `--check`.
-- `tests/`: pruebas offline del puente MCP (`python -m unittest discover -s tests -v`).
+- `tests/`: pruebas offline del puente MCP, retrieval y UI (`python -m unittest discover -s tests -v`).
+
 ## 5. Requisitos
 
-- Windows 10/11 (objetivo de empaquetado). Desarrollo actual probado en Linux.
-- Python 3.12+ recomendado para empaquetado estable con PySide6 (el desarrollo actual usa Python 3.14; validar ruedas de PySide6 en Windows antes del build).
-- Cuenta AWS con acceso a Bedrock y modelo habilitado.
-- Cuenta institucional Google (`@alumnos.udg.mx` / `@udg.mx`) para OAuth.
+- Windows 10/11 (objetivo de empaquetado); las pruebas PySide6 se ejecutan en Windows, pero aún no se ha validado un instalador distribuible.
+- Python 3.12+ recomendado para empaquetado estable con PySide6 (el entorno actual usa Python 3.14).
+- Para ejecutar la demo: Python y dependencias de `requirements.txt`, incluida PySide6.
+- No se necesita cuenta AWS, cuenta Google ni archivo de credenciales para la demo offline.
 
 ## 6. Instalación rápida (desarrollo)
 
 ```bash
 # 1) Clonar o descargar el ZIP del repositorio
 git clone <URL_DEL_REPO>
-cd juancho_project
+cd Academic-Assistant-UdeG
 
-# 2) Crear entorno virtual e instalar dependencias
+# 2) Crear entorno virtual e instalar solo la UI offline
 python -m venv .venv
 # Windows (PowerShell): .venv\Scripts\Activate.ps1
 # Windows (cmd): .venv\Scripts\activate.bat
 # Linux/macOS: source .venv/bin/activate
-pip install -r requirements.txt
+pip install PySide6
 
-# 3) Configurar variables de entorno
-# Windows (PowerShell): Copy-Item .env.example .env
-# Linux/macOS: cp .env.example .env
-# Edita .env y define:
-#   BEDROCK_MODEL_ID=us.anthropic.claude-haiku-4-5-20251001-v1:0
-#   AWS_REGION=us-east-1
-
-# 4) Configurar credenciales AWS (no van en .env)
-aws configure
+# No configures AWS ni Google para la demo offline.
 ```
 
-## 7. Configurar Google OAuth (modo testing)
+Las dependencias completas de `requirements.txt` son para trabajar también en el CLI y las integraciones separadas; no son necesarias para abrir la app de feedback.
 
-> El token de Google puede funcionar en **modo testing** para la demo. En modo testing, el refresh token puede expirar aproximadamente cada 7 días; si eso pasa, vuelve a ejecutar el login.
+## 7. Configurar Google OAuth (no requerido para este piloto)
+
+La demo de escritorio no utiliza OAuth. El flujo siguiente corresponde al servidor Google separado y no debe ejecutarse para obtener feedback técnico del piloto.
 
 1. En Google Cloud Console crea/usa un proyecto.
 2. Habilita **Gmail API**, **Google Drive API** y **Google Classroom API**.
@@ -108,69 +109,67 @@ python -m tools.gmail_auth --check
 
 El token se guarda en `.secrets/token.json` (permisos 600, fuera de Git).
 
-## 8. Ejecutar
+## 8. Ejecutar la demo
 
 ```bash
-# Chat por consola (funciona hoy)
+# Aplicación de escritorio offline
+python src/desktop_app.py
+```
+
+El loop de consola es independiente y puede conectarse a AWS/MCP según su configuración; no es la app de feedback ni se inicia desde ella:
+
+```bash
 python src/main.py
 ```
 
-Comandos útiles durante el desarrollo:
+Pruebas offline:
 
 ```bash
-# Validar token Google
-python -m tools.gmail_auth --check
-
-# Pruebas offline (sin Gmail/Bedrock)
 python -m unittest discover -s tests -v
 ```
 
-## 9. Arquitectura (MVP)
+## 9. Arquitectura de la demo
 
 ```text
-Alumno (Windows, app de escritorio)
-  -> UI PySide6 (navegación, chat, fuentes, configuración)
-  -> Backend FastAPI (orquestación local / servicio)
-  -> Agente (loop) + Persona + Reglas de integridad
-  -> AWS Bedrock Converse (modelo)
-  -> Herramientas MCP (solo lectura, @udg.mx)
-      -> Gmail API
-      -> Google Drive API
-      -> Google Classroom API (incl. entregas del alumno)
-  -> RAG local (ChromaDB + embeddings + redacción PII)
-      -> Corpus personal (apuntes del alumno)
-      -> Corpus oficial MOCK (documentos de ejemplo, NO oficiales)
+App PySide6
+  -> Chat local
+  -> Retrieval léxico sobre docs/mock_oficial/*.md
+  -> Respuesta con referencia de archivo/sección y aviso no oficial
+
+Pestaña Conexiones: estado informativo, sin OAuth ni llamadas externas
+Organizador: tareas sintéticas, sin Classroom ni recordatorios
 ```
+
+FastAPI, Bedrock, MCP/OAuth y almacenamiento persistente son componentes separados o propuestas; no forman parte del flujo desktop offline. Véase [arquitectura del sistema](docs/academic-assistant/arquitectura/system-architecture.md).
 
 ## 10. Documentos mock (no oficiales)
 
-La carpeta `docs/mock_oficial/` contiene documentos de ejemplo para demostrar el flujo de RAG de trámites/calendario. **No son documentos oficiales de la UDG**. Cualquier respuesta basada en estos mocks debe mostrarse con la advertencia: *"Fuente: documento de ejemplo (mock), no oficial"*.
+La carpeta `docs/mock_oficial/` contiene ejemplos de becas, calendario y reinscripción. **No son documentos oficiales de la UDG** ni validan conocimiento institucional. La demo etiqueta las respuestas y abstiene consultas sin coincidencias.
 
-## 11. Decisiones técnicas
+## 11. Decisiones técnicas del prototipo y componentes separados
 
-- **Desktop:** PySide6 (Qt). Validar ruedas para Python en Windows antes de empaquetar.
-- **Backend:** FastAPI para separar UI de la lógica.
-- **Modelo:** `us.anthropic.claude-haiku-4-5-20251001-v1:0` en `us-east-1` (Haiku 4.5). Nota: Haiku 5.5 aparece en catálogo pero `Converse` devuelve `AccessDenied` en esta cuenta.
-- **MCP:** servidores stdio de solo lectura; filtro de dominio `@udg.mx`.
-- **Classroom:** incluye `classroom.student-submissions.me.readonly` para consultar entregas del alumno.
-- **Empaquetado:** PyInstaller (Windows).
+- **Desktop:** la demo usa PySide6/Qt; el instalador Windows todavía no está validado.
+- **Retrieval:** coincidencia léxica local sobre Markdown mock; ChromaDB/embeddings no se utilizan.
+- **CLI separado:** Bedrock Converse y MCP pueden configurarse para desarrollo autorizado, pero no se inician desde la app de feedback.
+- **Google MCP separado:** allowlist exacta `udg.mx` / `alumnos.udg.mx`; Gmail/Classroom son de lectura y Drive usa `drive.metadata.readonly`. No se conecta a la demo.
+- **Futuro:** FastAPI, empaquetado PyInstaller y corpus oficial requieren implementación y validación específicas.
 
 ## 12. Limitaciones conocidas
 
 - OAuth en modo testing: el refresh token puede expirar ~7 días.
-- `drive.file` solo accede a archivos abiertos/creados/autorizados por la app.
-- El backend actual devuelve texto final, no metadatos estructurados de citas/fuentes (mejora pendiente).
-- El corpus institucional es mock (no oficial) hasta contar con autorización.
-- No hay persistencia de historial entre sesiones (solo memoria).
+- **Drive:** scope `drive.metadata.readonly`; solo se consultan metadatos y no se descarga contenido. Los tokens previos con `drive.file` se rechazan y requieren nueva autorización.
+- El servidor Google y el loop CLI no están conectados a la app de escritorio ni forman parte del feedback técnico.
+- La búsqueda demo es léxica y local; no es un RAG vectorial ni garantiza cobertura o relevancia institucional.
+- No hay corpus institucional aprobado, API UDG/LEO, historial persistente ni backend FastAPI implementado.
+- Las tareas del organizador son datos sintéticos; no reflejan actividades reales ni generan avisos.
 
-## 13. Roadmap corto
+## 13. Próximos pasos
 
-1. Completar servidores MCP específicos de Classroom y Drive.
-2. Interfaz de escritorio PySide6 (Dashboard, Chat, Fuentes, Configuración).
-3. Backend FastAPI.
-4. RAG personal + corpus oficial mock con citas.
-5. Empaquetado Windows y piloto (20–30 alumnos).
+1. Recibir feedback técnico de representantes y estudiantes de Ciencias Computacionales con la demo offline.
+2. Corregir y volver a evaluar el prototipo antes de considerar otras carreras.
+3. Tramitar autorizaciones institucionales, privacidad y OAuth antes de cualquier prueba con cuentas/datos reales.
 
 ## 14. Documentación del proyecto
 
 - `docs/mock_oficial/` — documentos de ejemplo (no oficiales).
+- `docs/academic-assistant/` — visión, alcance, arquitectura, seguridad y plan de piloto.

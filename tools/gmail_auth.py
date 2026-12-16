@@ -1,4 +1,4 @@
-"""Login OAuth de Google (una sola vez) — Gmail, Drive y Classroom UDG.
+"""Login OAuth de Google — Gmail, metadatos de Drive y Classroom UDG.
 
 Uso:
     python -m tools.gmail_auth          # abre el navegador y guarda el token
@@ -9,7 +9,9 @@ Google Cloud, con las APIs habilitadas y los scopes solicitados). El
 token queda en `.secrets/token.json` con permisos 600 y nunca se sube
 a Git: `.secrets/` está en `.gitignore`.
 
-Este script no forma parte del servidor MCP: se corre a mano.
+Este script no forma parte del servidor MCP: se corre a mano. Los tokens
+anteriores que incluyan `drive.file` ya no se aceptan; hay que volver a
+autorizar con los scopes actuales.
 """
 import argparse
 import json
@@ -29,24 +31,18 @@ CREDENTIALS_PATH = Path(os.environ.get("GMAIL_CREDENTIALS_PATH", SECRETS_DIR / "
 TOKEN_PATH = Path(os.environ.get("GMAIL_TOKEN_PATH", SECRETS_DIR / "token.json"))
 
 GMAIL_READONLY = "https://www.googleapis.com/auth/gmail.readonly"
-DRIVE_FILE = "https://www.googleapis.com/auth/drive.file"
+DRIVE_METADATA_READONLY = "https://www.googleapis.com/auth/drive.metadata.readonly"
 CLASSROOM_COURSES_READONLY = "https://www.googleapis.com/auth/classroom.courses.readonly"
 CLASSROOM_COURSEWORK_ME_READONLY = "https://www.googleapis.com/auth/classroom.coursework.me.readonly"
-CLASSROOM_STUDENT_SUBMISSIONS_ME_READONLY = "https://www.googleapis.com/auth/classroom.student-submissions.me.readonly"
 CLASSROOM_ANNOUNCEMENTS_READONLY = "https://www.googleapis.com/auth/classroom.announcements.readonly"
-CLASSROOM_COURSEWORKMATERIALS_READONLY = "https://www.googleapis.com/auth/classroom.courseworkmaterials.readonly"
-CLASSROOM_TOPICS_READONLY = "https://www.googleapis.com/auth/classroom.topics.readonly"
 
 # Scopes que pide el agente. Cambiar esta lista obliga a reautorizar.
 SCOPES = [
     GMAIL_READONLY,
-    DRIVE_FILE,
+    DRIVE_METADATA_READONLY,
     CLASSROOM_COURSES_READONLY,
     CLASSROOM_COURSEWORK_ME_READONLY,
-    CLASSROOM_STUDENT_SUBMISSIONS_ME_READONLY,
     CLASSROOM_ANNOUNCEMENTS_READONLY,
-    CLASSROOM_COURSEWORKMATERIALS_READONLY,
-    CLASSROOM_TOPICS_READONLY,
 ]
 
 ALLOWED_SCOPES = set(SCOPES) | {
@@ -102,8 +98,8 @@ def login() -> None:
         port=0,
         open_browser=True,
         authorization_prompt_message=(
-            "Abriendo el navegador para autorizar Google (Gmail, Drive, "
-            "Classroom; solo lectura y archivos propios). Si no se abre, visita: {url}"
+            "Abriendo el navegador para autorizar Google (Gmail, metadatos de Drive "
+            "y Classroom; solo lectura). Si no se abre, visita: {url}"
         ),
         success_message="Listo. Ya puedes cerrar esta pestaña.",
     )
@@ -111,7 +107,10 @@ def login() -> None:
     missing = _missing_scopes(granted)
     extra = _extra_scopes(granted)
     if extra:
-        _fail(f"Google concedió permisos de más: {extra}. No se guarda el token.")
+        _fail(
+            f"Google concedió permisos no aceptados: {extra}. No se guarda el token; "
+            f"vuelve a autorizar con {sys.executable} -m tools.gmail_auth."
+        )
     _save_token(creds)
     print(f"Token guardado en {TOKEN_PATH}.")
     if missing:
@@ -126,7 +125,10 @@ def check() -> None:
     granted = set(raw.get("scopes") or [])
     extra = _extra_scopes(granted)
     if extra:
-        _fail(f"El token tiene permisos de más: {extra}")
+        _fail(
+            f"El token tiene permisos no aceptados: {extra}. Vuelve a autorizar con "
+            f"{sys.executable} -m tools.gmail_auth"
+        )
     missing = _missing_scopes(granted)
     creds = Credentials.from_authorized_user_file(str(TOKEN_PATH))
     if not creds.valid:

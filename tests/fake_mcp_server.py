@@ -10,7 +10,7 @@ def buscar_correos(query: str = "", max_results: int = 3) -> dict:
     return {
         "herramienta": "buscar_correos",
         "query": query,
-        "dominio": "udg.mx",
+        "dominios": ["alumnos.udg.mx", "udg.mx"],
         "resultados": [{"id": "fake-1", "asunto": "Prueba", "de": "test@udg.mx"}],
     }
 
@@ -31,12 +31,6 @@ def buscar_archivos_drive(query: str = "", max_results: int = 3) -> dict:
 def leer_archivo_drive(file_id: str) -> dict:
     """Lee metadatos de Drive (falso)."""
     return {"id": file_id, "nombre": "tarea.pdf", "propietario": "alumno@udg.mx"}
-
-
-@mcp.tool()
-def subir_archivo_drive(ruta_local: str, nombre: str = "") -> dict:
-    """Sube archivo a Drive (falso)."""
-    return {"id": "up-1", "nombre": nombre or ruta_local, "enlace": "https://drive.example/up-1"}
 
 
 @mcp.tool()

@@ -13,7 +13,6 @@ EXPECTED = {
     "leer_correo",
     "buscar_archivos_drive",
     "leer_archivo_drive",
-    "subir_archivo_drive",
     "listar_cursos_classroom",
     "listar_tareas_classroom",
     "listar_anuncios_classroom",
@@ -43,7 +42,7 @@ class TestMCPBridge(unittest.TestCase):
 
     def test_llamada_buscar_correos(self):
         resultado = self.client.as_tools()["buscar_correos"](query="prueba", max_results=2)
-        self.assertEqual(resultado["dominio"], "udg.mx")
+        self.assertEqual(resultado["dominios"], ["alumnos.udg.mx", "udg.mx"])
         self.assertEqual(len(resultado["resultados"]), 1)
 
     def test_llamada_drive_classroom(self):
